@@ -204,36 +204,54 @@ class MainActivity : Activity() {
         })
     }
     fun playerView() {
-        val scroll = ScrollView(this); scroll.isFillViewport = true; body.addView(scroll)
-        val p = column(); pad(p, 20); scroll.addView(p)
-        val back = label("‹  Back", 18, accent); add(p, back, -1, 48); back.setOnClickListener { page = previousPage; render() }
+        val p = column(); pad(p, 12); body.addView(p, -1, -1)
+        val top = row(); add(p, top, -1, 54)
+        val back = label("⌄", 28, muted); back.gravity = 17; add(top, back, 48, 48)
+        back.setOnClickListener { page = previousPage; render() }
         val t = svc?.current()
-        p.addView(artwork(t, 92, 32), LinearLayout.LayoutParams(-1, dp(240)).apply { setMargins(0, dp(8), 0, dp(16)) })
-        val title = label(t?.title ?: "Nothing playing", 24, white); title.typeface = Typeface.DEFAULT_BOLD; title.gravity = 17; add(p, title, -1, 48)
-        val artist = label(t?.artist ?: "", 16, muted); artist.gravity = 17; add(p, artist, -1, 30)
-        val bar = SeekBar(this); seek = bar; add(p, bar, -1, 42); listen(bar) { svc?.seek(it) }
-        clock = label("", 13, muted); clock!!.gravity = 17; add(p, clock!!, -1, 24)
-        val controls = row(); controls.gravity = 17; add(p, controls, -1, 64)
-        button(controls, "⤨") { svc?.let { it.shuffle = !it.shuffle; it.saveSettings() }; render() }
-        button(controls, "|◀") { svc?.prev(); render() }
-        roundButton(controls, if (svc?.playing == true) "Ⅱ" else "▶", "Play / pause", 60, accent) { svc?.toggle(); render() }
-        button(controls, "▶|") { svc?.next(); render() }
+        val album = column(); album.gravity = 17; weight(top, album)
+        val caption = label("ИЗ АЛЬБОМА", 11, muted); caption.gravity = 17; album.addView(caption)
+        val albumName = label(t?.album ?: "Xyphora", 16, white); albumName.gravity = 17; albumName.setSingleLine(true); album.addView(albumName)
+        val eq = label("▥", 26, muted); eq.gravity = 17; add(top, eq, 48, 48); eq.setOnClickListener { equalizerDialog() }
+        val art = artwork(t, 96, 8)
+        p.addView(art, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(0, dp(8), 0, dp(18)) })
+        val title = label(t?.title ?: "Nothing playing", 24, white); title.typeface = Typeface.DEFAULT_BOLD; title.gravity = 17; title.setSingleLine(true); add(p, title, -1, 40)
+        val artist = label(t?.artist ?: "", 16, muted); artist.gravity = 17; add(p, artist, -1, 28)
+        artist.setOnClickListener { if (t != null) { previousPage = "Library"; page = "Library"; libTab = "Artists"; group = t.artist; render() } }
+        val progress = row(); add(p, progress, -1, 44)
+        clock = label("0:00", 12, muted); clock!!.gravity = 17; add(progress, clock!!, 46, 40)
+        val bar = SeekBar(this); seek = bar; weight(progress, bar); listen(bar) { svc?.seek(it) }
+        val controls = row(); controls.gravity = 17; add(p, controls, -1, 76)
         button(controls, "↻") { svc?.let { it.repeat = !it.repeat; it.saveSettings() }; render() }
-        val fav = label(if (t != null && Library.favorite(this, t.id)) "♥  Favorites" else "♡  Favorites", 17, accent); fav.gravity = 17; add(p, fav, -1, 44)
+        button(controls, "‹") { svc?.prev(); render() }
+        roundButton(controls, if (svc?.playing == true) "Ⅱ" else "▶", "Play / pause", 64, accent) { svc?.toggle(); render() }
+        button(controls, "›") { svc?.next(); render() }
+        button(controls, "⤨") { svc?.let { it.shuffle = !it.shuffle; it.saveSettings() }; render() }
+        val count = label("${(svc?.index ?: -1) + 1}/${svc?.queue?.size ?: 0}", 13, muted); count.gravity = 17; add(p, count, -1, 28)
+        val volume = row(); add(p, volume, -1, 48)
+        val low = label("◀", 16, muted); low.gravity = 17; add(volume, low, 32, 40)
+        val audio = getSystemService(android.media.AudioManager::class.java)
+        val v = SeekBar(this); v.max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC); v.progress = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        weight(volume, v); listen(v) { audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, it, 0) }
+        val fav = label(if (t != null && Library.favorite(this, t.id)) "♥" else "♡", 23, accent); fav.gravity = 17; add(volume, fav, 36, 40)
         fav.setOnClickListener { if (t != null) { Library.toggle(this, t.id); render() } }
-        add(p, label("Bass boost", 16, white), -1, 32)
-        val bass = SeekBar(this); bass.max = 1000; bass.progress = svc?.bass ?: 0; add(p, bass, -1, 40); listen(bass) { svc?.applyBass(it) }
-        add(p, label("Equalizer", 16, white), -1, 32)
-        val bands = row(); add(p, bands, -1, 88)
-        for (i in 0..4) {
-            val cell = column(); weight(bands, cell)
-            val hz = label(arrayOf("60", "230", "910", "3.6k", "14k")[i], 12, muted); hz.gravity = 17; cell.addView(hz)
-            val slider = SeekBar(this); slider.max = 3000; slider.progress = 1500 + (svc?.levels?.get(i) ?: 0); cell.addView(slider); listen(slider) { svc?.setBand(i, it - 1500) }
-        }
         updatePlayer()
     }
+    fun equalizerDialog() {
+        val s = svc ?: return
+        val content = column(); pad(content, 16)
+        add(content, label("Bass boost", 16, white), -1, 32)
+        val bass = SeekBar(this); bass.max = 1000; bass.progress = s.bass; add(content, bass, -1, 42); listen(bass) { s.applyBass(it) }
+        for (i in 0..4) {
+            add(content, label(arrayOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz")[i], 14, muted), -1, 24)
+            val bar = SeekBar(this); bar.max = 3000; bar.progress = 1500 + s.levels[i]; add(content, bar, -1, 38); listen(bar) { s.setBand(i, it - 1500) }
+        }
+        AlertDialog.Builder(this).setTitle("Эквалайзер").setView(content).setNeutralButton("Сброс") { _, _ ->
+            s.applyBass(0); for (i in 0..4) s.setBand(i, 0)
+        }.setPositiveButton("Готово", null).show()
+    }
     fun fmt(ms: Int): String { val s = (ms/1000).coerceAtLeast(0); return String.format(Locale.US, "%d:%02d", s/60, s%60) }
-    fun updatePlayer() { val s = svc ?: return; val bar = seek ?: return; val d = s.duration().coerceAtLeast(0); val pos = s.position(); bar.max = d.coerceAtLeast(1); bar.progress = pos; clock?.text = fmt(pos) + " / " + fmt(d) }
+    fun updatePlayer() { val s = svc ?: return; val bar = seek ?: return; val d = s.duration().coerceAtLeast(0); val pos = s.position(); bar.max = d.coerceAtLeast(1); bar.progress = pos; clock?.text = fmt(pos) + "\\n" + fmt(d) }
     fun prefs() = getSharedPreferences("lists", 0)
     fun names(): MutableSet<String> = TreeSet(prefs().getStringSet("names", emptySet()) ?: emptySet())
     fun members(n: String): MutableSet<String> = HashSet(prefs().getStringSet("list:$n", emptySet()) ?: emptySet())
