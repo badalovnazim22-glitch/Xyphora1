@@ -133,7 +133,7 @@ class MainActivity : Activity() {
             add(stats, label("$count  •  ПРОСЛУШАНО ЗА ВСЁ ВРЕМЯ", 16, muted), -1, 48)
             val play = label("▶   ВОСПРОИЗВЕСТИ", 16, white); add(content, play, -1, 56); play.setOnClickListener { if (tracks.isNotEmpty()) play(tracks, 0) }
         } else if (page == "Library" && (libTab == "Artists" || libTab == "Folders") && group == null) {
-            val groups = tracks.map { if (libTab == "Artists") it.artist else it.uri.toString().substringBeforeLast("/") }.distinct().sorted()
+            val groups = tracks.map { if (libTab == "Artists") it.artist else it.folder }.distinct().sorted()
             for (g in groups) { val v = label(g, 18, white); add(content, v, -1, 58); v.setOnClickListener { group = g; render() } }
         } else if (page == "Playlists" && playlist == null) {
             add(content, label("Playlists", 28, white), -1, 52)
@@ -165,7 +165,7 @@ class MainActivity : Activity() {
     fun filtered(): ArrayList<Track> = ArrayList(tracks.filter { t ->
         (page != "Favorites" || Library.favorite(this, t.id)) &&
         (playlist == null || members(playlist!!).contains(t.id.toString())) &&
-        (page != "Library" || ((group == null || (if (libTab == "Artists") t.artist else t.uri.toString().substringBeforeLast("/")) == group) && (t.title + " " + t.artist).contains(filter, true)))
+        (page != "Library" || ((group == null || (if (libTab == "Artists") t.artist else t.folder) == group) && (t.title + " " + t.artist).contains(filter, true)))
     })
     fun populate(l: LinearLayout, list: ArrayList<Track>) {
         l.removeAllViews()
