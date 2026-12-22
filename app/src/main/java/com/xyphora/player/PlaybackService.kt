@@ -65,7 +65,11 @@ class PlaybackService : Service() {
                 if (it === player) {
                     try { effect = BassBoost(0, it.audioSessionId).also { e -> e.setStrength(bass.toShort()); e.enabled = bass > 0 } } catch (_: Exception) {}
                     try { eq = Equalizer(0, it.audioSessionId).also { e -> e.enabled = true }; for (b in 0 until min(5, eq!!.numberOfBands.toInt())) setBand(b, levels[b]) } catch (_: Exception) {}
-                    it.start(); playing = true; notifyUI()
+                    it.start(); playing = true
+                    val history = getSharedPreferences("history", 0)
+                    val key = t.id.toString()
+                    history.edit().putInt(key, history.getInt(key, 0) + 1).apply()
+                    notifyUI()
                 }
             }
             p.setOnCompletionListener {
