@@ -1,0 +1,70 @@
+package com.xyphora.player;
+import android.app.*; import android.os.*; import android.content.*; import android.graphics.*; import android.graphics.drawable.*; import android.view.*; import android.widget.*; import java.util.*;
+public class MainActivity extends Activity {
+ int bg=0xff121010,panel=0xff302622,accent=0xffd4a17c,white=0xfff6efeb,muted=0xffb8a69d;
+ ArrayList<Track> tracks=new ArrayList<>(); String page="Library",playlist=null; LinearLayout root,body,mini; PlaybackService svc; Handler h=new Handler(); boolean bound=false; SeekBar seek; TextView clock;
+ int dp(float n){return (int)(getResources().getDisplayMetrics().density*n+.5f);}
+ GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x30ffffff);return d;}
+ TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(19);return t;}
+ LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
+ LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(16);return l;}
+ void pad(View v,int p){v.setPadding(dp(p),dp(p),dp(p),dp(p));}
+ void add(LinearLayout l,View v,int w,int ht){l.addView(v,w<0?w:dp(w),ht<0?ht:dp(ht));}
+ void weight(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));}
+ void button(LinearLayout l,String s,Runnable action){TextView t=label(s,16,white);t.setGravity(17);t.setBackground(shape(panel,18));add(l,t,52,46);t.setOnClickListener(v->action.run());}
+ ServiceConnection conn=new ServiceConnection(){public void onServiceConnected(ComponentName n,IBinder b){svc=((PlaybackService.Local)b).get();bound=true;render();}public void onServiceDisconnected(ComponentName n){svc=null;bound=false;}};
+ BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(page.equals("Now playing"))updatePlayer();else updateMini();}};
+ public void onCreate(Bundle b){super.onCreate(b);root=column();root.setBackgroundColor(bg);setContentView(root);
+ bindService(new Intent(this,PlaybackService.class),conn,BIND_AUTO_CREATE);
+ if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,new IntentFilter(PlaybackService.UPDATE),RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,new IntentFilter(PlaybackService.UPDATE));
+ String perm=Build.VERSION.SDK_INT>=33?android.Manifest.permission.READ_MEDIA_AUDIO:android.Manifest.permission.READ_EXTERNAL_STORAGE;
+ if(checkSelfPermission(perm)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{perm},1);else refresh();
+ h.post(tick);}
+ Runnable tick=new Runnable(){public void run(){if(page.equals("Now playing"))updatePlayer();h.postDelayed(this,500);}};
+ public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);refresh();}
+ void refresh(){tracks=Library.scan(this);render();}
+ public void onDestroy(){h.removeCallbacks(tick);unregisterReceiver(receiver);if(bound)unbindService(conn);super.onDestroy();}
+ void render(){root.removeAllViews();root.setBackgroundColor(bg);mini=null;seek=null;
+ LinearLayout header=row();pad(header,16);add(root,header,-1,76);
+ TextView brand=label("X  Xyphora",25,accent);weight(header,brand);
+ TextView settings=label("⚙",24,white);add(header,settings,42,48);settings.setOnClickListener(v->settings());
+ body=column();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+ if(page.equals("Now playing")){playerView();return;}
+ ScrollView scroll=new ScrollView(this);body.addView(scroll);LinearLayout content=column();pad(content,16);scroll.addView(content);
+ if(page.equals("Playlists")&&playlist==null){add(content,label("Playlists",28,white),-1,52);TextView create=label("+ Create playlist",18,accent);add(content,create,-1,52);create.setOnClickListener(v->createPlaylist());for(String name:names()){TextView t=label(name,18,white);add(content,t,-1,56);t.setOnClickListener(v->{playlist=name;render();});}}
+ else {String title=playlist!=null?playlist:page;add(content,label(title,28,white),-1,52);
+ ArrayList<Track> list=filtered();
+ if(page.equals("Library")){EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search music");search.setTextColor(white);add(content,search,-1,48);search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){filter=s.toString();populate(rows,filtered());}public void afterTextChanged(android.text.Editable e){}});}
+ LinearLayout actions=row();add(content,actions,-1,52);TextView play=label("▶  Play all",17,accent);weight(actions,play);play.setOnClickListener(v->{if(!list.isEmpty())play(list,0);});TextView shuffle=label("Shuffle",16,white);add(actions,shuffle,85,44);shuffle.setOnClickListener(v->{if(svc!=null&&!list.isEmpty()){svc.shuffle=true;play(list,0);}});
+ rows=column();add(content,rows,-1,-2);populate(rows,list);
+ }
+ mini=row();mini.setBackground(shape(panel,18));pad(mini,8);add(root,mini,-1,62);updateMini();
+ LinearLayout nav=row();pad(nav,6);add(root,nav,-1,62);
+ for(String name:new String[]{"Library","Favorites","Playlists"}){TextView t=label(name,14,page.equals(name)?accent:muted);t.setGravity(17);weight(nav,t);t.setOnClickListener(v->{page=name;playlist=null;filter="";render();});}
+ }
+ String filter="";LinearLayout rows;
+ ArrayList<Track> filtered(){ArrayList<Track> out=new ArrayList<>();for(Track t:tracks){if(page.equals("Favorites")&&!Library.favorite(this,t.id))continue;if(playlist!=null&&!members(playlist).contains(""+t.id))continue;if(page.equals("Library")&&!filter.isEmpty()&&!(t.title+" "+t.artist).toLowerCase().contains(filter.toLowerCase()))continue;out.add(t);}return out;}
+ void populate(LinearLayout l,ArrayList<Track> list){if(l==null)return;l.removeAllViews();if(list.isEmpty()){add(l,label("No tracks found",16,muted),-1,60);return;}for(int i=0;i<list.size();i++){Track t=list.get(i);int idx=i;LinearLayout item=row();pad(item,8);item.setBackground(shape(panel,16));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(64));lp.bottomMargin=dp(6);l.addView(item,lp);
+ TextView art=label("♫",24,accent);art.setGravity(17);art.setBackground(shape(bg,12));add(item,art,48,48);
+ LinearLayout info=column();info.setPadding(dp(10),0,0,0);weight(item,info);TextView name=label(t.title,16,white);name.setSingleLine(true);info.addView(name);TextView artist=label(t.artist,13,muted);artist.setSingleLine(true);info.addView(artist);
+ TextView fav=label(Library.favorite(this,t.id)?"♥":"♡",23,accent);fav.setGravity(17);add(item,fav,40,46);fav.setOnClickListener(v->{Library.toggle(this,t.id);populate(l,filtered());});
+ TextView more=label("⋮",22,white);more.setGravity(17);add(item,more,30,46);more.setOnClickListener(v->trackMenu(v,t));item.setOnClickListener(v->play(list,idx));}}
+ void play(ArrayList<Track> q,int i){if(svc==null)return;startService(new Intent(this,PlaybackService.class));svc.start(q,i);page="Now playing";render();}
+ void updateMini(){if(mini==null)return;mini.removeAllViews();Track t=svc==null?null:svc.current();TextView name=label(t==null?"Nothing playing":t.title,16,white);name.setSingleLine(true);weight(mini,name);mini.setOnClickListener(v->{if(t!=null){page="Now playing";render();}});button(mini,svc!=null&&svc.playing?"Ⅱ":"▶",()->{if(svc!=null)svc.toggle();});button(mini,"▶|",()->{if(svc!=null)svc.next();});}
+ void playerView(){LinearLayout p=column();pad(p,20);body.addView(p);TextView back=label("‹  Back",18,accent);add(p,back,-1,48);back.setOnClickListener(v->{page="Library";render();});
+ TextView art=label("♫",92,accent);art.setGravity(17);art.setBackground(shape(panel,32));add(p,art,-1,190);
+ Track t=svc==null?null:svc.current();TextView title=label(t==null?"Nothing playing":t.title,24,white);title.setGravity(17);add(p,title,-1,48);TextView artist=label(t==null?"":t.artist,16,muted);artist.setGravity(17);add(p,artist,-1,30);
+ seek=new SeekBar(this);add(p,seek,-1,42);seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){if(user&&svc!=null)svc.seek(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
+ clock=label("",13,muted);clock.setGravity(17);add(p,clock,-1,24);
+ LinearLayout controls=row();controls.setGravity(17);add(p,controls,-1,64);button(controls,"⤨",()->{if(svc!=null)svc.shuffle=!svc.shuffle;render();});button(controls,"|◀",()->{if(svc!=null)svc.prev();render();});button(controls,svc!=null&&svc.playing?"Ⅱ":"▶",()->{if(svc!=null)svc.toggle();render();});button(controls,"▶|",()->{if(svc!=null)svc.next();render();});button(controls,"↻",()->{if(svc!=null)svc.repeat=!svc.repeat;render();});
+ TextView fav=label(t!=null&&Library.favorite(this,t.id)?"♥  Favorites":"♡  Favorites",17,accent);fav.setGravity(17);add(p,fav,-1,44);fav.setOnClickListener(v->{if(t!=null){Library.toggle(this,t.id);render();}});
+ TextView eq=label("Bass boost",16,white);add(p,eq,-1,32);SeekBar bass=new SeekBar(this);bass.setMax(1000);bass.setProgress(svc==null?0:svc.bass);add(p,bass,-1,40);bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean u){if(u&&svc!=null)svc.setBass(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});updatePlayer();}
+ String fmt(int ms){int s=Math.max(0,ms/1000);return String.format(Locale.US,"%d:%02d",s/60,s%60);}
+ void updatePlayer(){if(seek==null||svc==null)return;int d=Math.max(0,svc.duration()),pos=svc.position();seek.setMax(Math.max(1,d));seek.setProgress(pos);if(clock!=null)clock.setText(fmt(pos)+" / "+fmt(d));}
+ android.content.SharedPreferences prefs(){return getSharedPreferences("lists",0);}
+ Set<String> names(){return new TreeSet<>(prefs().getStringSet("names",Collections.emptySet()));}
+ Set<String> members(String n){return new HashSet<>(prefs().getStringSet("list:"+n,Collections.emptySet()));}
+ void createPlaylist(){EditText e=new EditText(this);e.setHint("Playlist name");new AlertDialog.Builder(this).setTitle("New playlist").setView(e).setPositiveButton("Create",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){Set<String>s=names();s.add(n);prefs().edit().putStringSet("names",s).apply();render();}}).setNegativeButton("Cancel",null).show();}
+ void trackMenu(View v,Track t){PopupMenu m=new PopupMenu(this,v);m.getMenu().add("Add to playlist");if(playlist!=null)m.getMenu().add("Remove from playlist");m.setOnMenuItemClickListener(i->{if(i.getTitle().equals("Remove from playlist")){Set<String>s=members(playlist);s.remove(""+t.id);prefs().edit().putStringSet("list:"+playlist,s).apply();render();}else{ArrayList<String> ns=new ArrayList<>(names());if(ns.isEmpty()){createPlaylist();return true;}new AlertDialog.Builder(this).setTitle("Add to playlist").setItems(ns.toArray(new String[0]),(d,w)->{String n=ns.get(w);Set<String>s=members(n);s.add(""+t.id);prefs().edit().putStringSet("list:"+n,s).apply();}).show();}return true;});m.show();}
+ void settings(){new AlertDialog.Builder(this).setTitle("Xyphora").setMessage("Local music player · v0.1").setPositiveButton("OK",null).show();}
+}
