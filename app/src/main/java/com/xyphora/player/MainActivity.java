@@ -11,7 +11,10 @@ public class MainActivity extends Activity {
  void pad(View v,int p){v.setPadding(dp(p),dp(p),dp(p),dp(p));}
  void add(LinearLayout l,View v,int w,int ht){l.addView(v,w<0?w:dp(w),ht<0?ht:dp(ht));}
  void weight(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));}
- void button(LinearLayout l,String s,Runnable action){TextView t=label(s,16,white);t.setGravity(17);t.setBackground(shape(panel,18));add(l,t,52,46);t.setOnClickListener(v->action.run());}
+ void button(LinearLayout l,String s,Runnable action){TextView t=label(s,20,white);t.setGravity(17);t.setBackground(shape(panel,18));t.setContentDescription(s);add(l,t,48,46);t.setOnClickListener(v->action.run());}
+ void space(LinearLayout l,int w,int h){add(l,new View(this),w,h);}
+ void roundButton(LinearLayout l,String s,String desc,int size,int color,Runnable action){TextView t=label(s,24,color==accent?bg:white);t.setGravity(17);t.setBackground(shape(color,size/2));t.setContentDescription(desc);add(l,t,size,size);t.setOnClickListener(v->action.run());}
+ void navItem(LinearLayout nav,String name,String symbol){LinearLayout tab=column();tab.setGravity(17);boolean active=page.equals(name);if(active)tab.setBackground(shape(panel,18));TextView icon=label(symbol,21,active?accent:muted);icon.setGravity(17);tab.addView(icon);TextView title=label(name,12,active?accent:muted);title.setGravity(17);tab.addView(title);weight(nav,tab);tab.setOnClickListener(v->{page=name;playlist=null;filter="";render();});}
  ServiceConnection conn=new ServiceConnection(){public void onServiceConnected(ComponentName n,IBinder b){svc=((PlaybackService.Local)b).get();bound=true;render();}public void onServiceDisconnected(ComponentName n){svc=null;bound=false;}};
  BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(page.equals("Now playing"))render();else updateMini();}};
  public void onCreate(Bundle b){super.onCreate(b);root=column();root.setBackgroundColor(bg);setContentView(root);
@@ -27,7 +30,7 @@ public class MainActivity extends Activity {
  public void onDestroy(){h.removeCallbacks(tick);unregisterReceiver(receiver);unbindService(conn);super.onDestroy();}
  String previousPage="Library";\n @Override public void onBackPressed(){if(page.equals("Now playing")){page=previousPage;render();}else if(playlist!=null){playlist=null;render();}else super.onBackPressed();}\n void render(){root.removeAllViews();root.setBackgroundColor(bg);mini=null;seek=null;
  LinearLayout header=row();pad(header,16);add(root,header,-1,76);
- TextView brand=label("X  Xyphora",25,accent);weight(header,brand);
+ TextView brand=label("X  Xyphora",25,accent);brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);weight(header,brand);
  TextView settings=label("⚙",24,white);add(header,settings,42,48);settings.setOnClickListener(v->settings());
  body=column();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
  if(page.equals("Now playing")){playerView();return;}
@@ -41,7 +44,7 @@ public class MainActivity extends Activity {
  }
  mini=row();mini.setBackground(shape(panel,18));pad(mini,8);add(root,mini,-1,62);updateMini();
  LinearLayout nav=row();pad(nav,6);add(root,nav,-1,62);
- for(String name:new String[]{"Library","Favorites","Playlists"}){TextView t=label(name,14,page.equals(name)?accent:muted);t.setGravity(17);if(page.equals(name))t.setBackground(shape(panel,16));weight(nav,t);t.setOnClickListener(v->{page=name;playlist=null;filter="";render();});}
+ navItem(nav,"Library","♫");navItem(nav,"Favorites","♥");navItem(nav,"Playlists","☰");
  }
  String filter="";LinearLayout rows;
  ArrayList<Track> filtered(){ArrayList<Track> out=new ArrayList<>();for(Track t:tracks){if(page.equals("Favorites")&&!Library.favorite(this,t.id))continue;if(playlist!=null&&!members(playlist).contains(""+t.id))continue;if(page.equals("Library")&&!filter.isEmpty()&&!(t.title+" "+t.artist).toLowerCase().contains(filter.toLowerCase()))continue;out.add(t);}return out;}
@@ -54,10 +57,10 @@ public class MainActivity extends Activity {
  void updateMini(){if(mini==null)return;mini.removeAllViews();Track t=svc==null?null:svc.current();if(t!=null){View cover=artwork(t,20,10);add(mini,cover,42,42);}LinearLayout info=column();info.setPadding(dp(8),0,0,0);TextView name=label(t==null?"Nothing playing":t.title,16,white);name.setSingleLine(true);info.addView(name);if(t!=null){TextView artist=label(t.artist,12,muted);artist.setSingleLine(true);info.addView(artist);}weight(mini,info);mini.setOnClickListener(v->{if(t!=null){previousPage=page;page="Now playing";render();}});button(mini,svc!=null&&svc.playing?"Ⅱ":"▶",()->{if(svc!=null)svc.toggle();});button(mini,"▶|",()->{if(svc!=null)svc.next();});}
  void playerView(){ScrollView playerScroll=new ScrollView(this);playerScroll.setFillViewport(true);body.addView(playerScroll);LinearLayout p=column();pad(p,20);playerScroll.addView(p);TextView back=label("‹  Back",18,accent);add(p,back,-1,48);back.setOnClickListener(v->{page=previousPage;render();});
  View art=artwork(svc==null?null:svc.current(),92,32);LinearLayout.LayoutParams cover=new LinearLayout.LayoutParams(-1,dp(250));cover.setMargins(0,dp(8),0,dp(16));p.addView(art,cover);
- Track t=svc==null?null:svc.current();TextView title=label(t==null?"Nothing playing":t.title,24,white);title.setGravity(17);add(p,title,-1,48);TextView artist=label(t==null?"":t.artist,16,muted);artist.setGravity(17);add(p,artist,-1,30);
+ Track t=svc==null?null:svc.current();TextView title=label(t==null?"Nothing playing":t.title,24,white);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);title.setGravity(17);add(p,title,-1,48);TextView artist=label(t==null?"":t.artist,16,muted);artist.setGravity(17);add(p,artist,-1,30);
  seek=new SeekBar(this);add(p,seek,-1,42);seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){if(user&&svc!=null)svc.seek(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
  clock=label("",13,muted);clock.setGravity(17);add(p,clock,-1,24);
- LinearLayout controls=row();controls.setGravity(17);add(p,controls,-1,64);button(controls,"⤨",()->{if(svc!=null)svc.shuffle=!svc.shuffle;render();});button(controls,"|◀",()->{if(svc!=null)svc.prev();render();});button(controls,svc!=null&&svc.playing?"Ⅱ":"▶",()->{if(svc!=null)svc.toggle();render();});button(controls,"▶|",()->{if(svc!=null)svc.next();render();});button(controls,"↻",()->{if(svc!=null)svc.repeat=!svc.repeat;render();});
+ LinearLayout controls=row();controls.setGravity(17);add(p,controls,-1,64);button(controls,"⤨",()->{if(svc!=null)svc.shuffle=!svc.shuffle;render();});button(controls,"|◀",()->{if(svc!=null)svc.prev();render();});roundButton(controls,svc!=null&&svc.playing?"Ⅱ":"▶","Play / pause",60,accent,()->{if(svc!=null)svc.toggle();render();});button(controls,"▶|",()->{if(svc!=null)svc.next();render();});button(controls,"↻",()->{if(svc!=null)svc.repeat=!svc.repeat;render();});
  TextView fav=label(t!=null&&Library.favorite(this,t.id)?"♥  Favorites":"♡  Favorites",17,accent);fav.setGravity(17);add(p,fav,-1,44);fav.setOnClickListener(v->{if(t!=null){Library.toggle(this,t.id);render();}});
  TextView eq=label("Bass boost",16,white);add(p,eq,-1,32);SeekBar bass=new SeekBar(this);bass.setMax(1000);bass.setProgress(svc==null?0:svc.bass);add(p,bass,-1,40);bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean u){if(u&&svc!=null)svc.setBass(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
  TextView eqTitle=label("Equalizer",16,white);add(p,eqTitle,-1,32);
