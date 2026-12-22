@@ -18,11 +18,11 @@ public class MainActivity extends Activity {
  bindService(new Intent(this,PlaybackService.class),conn,BIND_AUTO_CREATE);
  if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,new IntentFilter(PlaybackService.UPDATE),RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,new IntentFilter(PlaybackService.UPDATE));
  String perm=Build.VERSION.SDK_INT>=33?android.Manifest.permission.READ_MEDIA_AUDIO:android.Manifest.permission.READ_EXTERNAL_STORAGE;
- if(checkSelfPermission(perm)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{perm},1);else refresh();
- if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},2);
+ if(checkSelfPermission(perm)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{perm},1);else {refresh();askNotifications();}
  h.post(tick);}
  Runnable tick=new Runnable(){public void run(){if(page.equals("Now playing"))updatePlayer();h.postDelayed(this,500);}};
- public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1)refresh();}
+ public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1){refresh();askNotifications();}}
+ void askNotifications(){if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},2);}
  void refresh(){tracks=Library.scan(this);render();}
  public void onDestroy(){h.removeCallbacks(tick);unregisterReceiver(receiver);unbindService(conn);super.onDestroy();}
  void render(){root.removeAllViews();root.setBackgroundColor(bg);mini=null;seek=null;
