@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
  body=column();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
  if(page.equals("Now playing")){playerView();return;}
  ScrollView scroll=new ScrollView(this);body.addView(scroll);LinearLayout content=column();pad(content,16);scroll.addView(content);
- if(page.equals("Playlists")&&playlist==null){add(content,label("Playlists",28,white),-1,52);TextView create=label("+ Create playlist",18,accent);add(content,create,-1,52);create.setOnClickListener(v->createPlaylist());for(String name:names()){TextView t=label(name,18,white);add(content,t,-1,56);t.setOnClickListener(v->{playlist=name;render();});}}
+ if(page.equals("Playlists")&&playlist==null){add(content,label("Playlists",28,white),-1,52);TextView create=label("+ Create playlist",18,accent);add(content,create,-1,52);create.setOnClickListener(v->createPlaylist());for(String name:names()){TextView t=label(name,18,white);add(content,t,-1,56);t.setOnClickListener(v->{playlist=name;render();});t.setOnLongClickListener(v->{managePlaylist(name);return true;});}}
  else {String title=playlist!=null?playlist:page;add(content,label(title,28,white),-1,52);
  ArrayList<Track> list=filtered();
  if(page.equals("Library")){EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search music");search.setTextColor(white);search.setHintTextColor(muted);search.setBackground(shape(panel,20));pad(search,12);search.setText(filter);add(content,search,-1,48);search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){filter=s.toString();populate(rows,filtered());}public void afterTextChanged(android.text.Editable e){}});}
@@ -72,7 +72,15 @@ public class MainActivity extends Activity {
  android.content.SharedPreferences prefs(){return getSharedPreferences("lists",0);}
  Set<String> names(){return new TreeSet<>(prefs().getStringSet("names",Collections.emptySet()));}
  Set<String> members(String n){return new HashSet<>(prefs().getStringSet("list:"+n,Collections.emptySet()));}
- void createPlaylist(){EditText e=new EditText(this);e.setHint("Playlist name");new AlertDialog.Builder(this).setTitle("New playlist").setView(e).setPositiveButton("Create",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){Set<String>s=names();s.add(n);prefs().edit().putStringSet("names",s).apply();render();}}).setNegativeButton("Cancel",null).show();}
+ void createPlaylist(){EditText e=new EditText(this);e.setHint("Playlist name");new AlertDialog.Builder(this).setTitle("New playlist").setView(e).setPositiveButton("Create",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){Set<String>s=names();if(!s.add(n)){android.widget.Toast.makeText(this,"Playlist already exists",android.widget.Toast.LENGTH_SHORT).show();return;}prefs().edit().putStringSet("names",s).apply();render();}}).setNegativeButton("Cancel",null).show();}
+ void managePlaylist(String name){
+ new AlertDialog.Builder(this).setTitle(name).setItems(new String[]{"Rename","Delete"},(d,w)->{
+ if(w==0){EditText e=new EditText(this);e.setText(name);e.setSelection(name.length());new AlertDialog.Builder(this).setTitle("Rename playlist").setView(e).setPositiveButton("Save",(a,b)->{
+ String n=e.getText().toString().trim();if(n.isEmpty()||n.equals(name))return;Set<String> ns=names();if(ns.contains(n)){android.widget.Toast.makeText(this,"Playlist already exists",android.widget.Toast.LENGTH_SHORT).show();return;}Set<String> tracks=members(name);ns.remove(name);ns.add(n);prefs().edit().putStringSet("names",ns).remove("list:"+name).putStringSet("list:"+n,tracks).apply();render();
+ }).setNegativeButton("Cancel",null).show();}
+ else new AlertDialog.Builder(this).setTitle("Delete playlist?").setMessage("Music files will not be deleted.").setPositiveButton("Delete",(a,b)->{Set<String> ns=names();ns.remove(name);prefs().edit().putStringSet("names",ns).remove("list:"+name).apply();render();}).setNegativeButton("Cancel",null).show();
+ }).show();
+ }
  void trackMenu(View v,Track t){PopupMenu m=new PopupMenu(this,v);m.getMenu().add("Add to playlist");if(playlist!=null)m.getMenu().add("Remove from playlist");m.setOnMenuItemClickListener(i->{if(i.getTitle().equals("Remove from playlist")){Set<String>s=members(playlist);s.remove(""+t.id);prefs().edit().putStringSet("list:"+playlist,s).apply();render();}else{ArrayList<String> ns=new ArrayList<>(names());if(ns.isEmpty()){createPlaylist();return true;}new AlertDialog.Builder(this).setTitle("Add to playlist").setItems(ns.toArray(new String[0]),(d,w)->{String n=ns.get(w);Set<String>s=members(n);s.add(""+t.id);prefs().edit().putStringSet("list:"+n,s).apply();}).show();}return true;});m.show();}
   View artwork(Track t,int size,int radius){
  TextView v=label("♫",size,accent);v.setGravity(17);v.setBackground(shape(panel,radius));v.setClipToOutline(true);
