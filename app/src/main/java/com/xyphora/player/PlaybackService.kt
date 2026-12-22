@@ -48,7 +48,25 @@ class PlaybackService : Service() {
         levels[band] = value; saveSettings()
         try { eq?.let { if (band < it.numberOfBands) { val r = it.bandLevelRange; it.setBandLevel(band.toShort(), value.coerceIn(r[0].toInt(), r[1].toInt()).toShort()) } } } catch (_: Exception) {}
     }
+    private var listeningSince = 0L
+    private fun beginListening() { listeningSince = android.os.SystemClock.elapsedRealtime() }
+    private fun endListening() {
+        if (listeningSince == 0L) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val delta = now - listeningSince
+        listeningSince = 0L
+        val p = getSharedPreferences("listening_time", 0)
+        val month = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date())
+        p.edit().putLong("total", p.getLong("total", 0L) + delta)
+            .putLong(month, p.getLong(month, 0L) + delta).apply()
+    }
+    fun listeningTime(month: Boolean): Long {
+        val p = getSharedPreferences("listening_time", 0)
+        val key = if (month) java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date()) else "total"
+        return p.getLong(key, 0L) + if (listeningSince != 0L) android.os.SystemClock.elapsedRealtime() - listeningSince else 0L
+    }
     private fun release() {
+        endListening()
         eq?.release(); eq = null
         effect?.release(); effect = null
         player?.release(); player = null
@@ -65,7 +83,7 @@ class PlaybackService : Service() {
                 if (it === player) {
                     try { effect = BassBoost(0, it.audioSessionId).also { e -> e.setStrength(bass.toShort()); e.enabled = bass > 0 } } catch (_: Exception) {}
                     try { eq = Equalizer(0, it.audioSessionId).also { e -> e.enabled = true }; for (b in 0 until min(5, eq!!.numberOfBands.toInt())) setBand(b, levels[b]) } catch (_: Exception) {}
-                    it.start(); playing = true
+                    it.start(); playing = true; beginListening()
                     val history = getSharedPreferences("history", 0)
                     val key = t.id.toString()
                     history.edit().putInt(key, history.getInt(key, 0) + 1).apply()
@@ -74,9 +92,9 @@ class PlaybackService : Service() {
             }
             p.setOnCompletionListener {
                 if (it === player) {
-                    if (repeat) { it.seekTo(0); it.start() }
+                    if (repeat) { endListening(); it.seekTo(0); it.start(); beginListening() }
                     else if (index + 1 < queue.size || shuffle) next()
-                    else { playing = false; notifyUI() }
+                    else { endListening(); playing = false; notifyUI() }
                 }
             }
             p.setOnErrorListener { _, _, _ -> playing = false; notifyUI(); true }
@@ -86,7 +104,7 @@ class PlaybackService : Service() {
     fun toggle() {
         val p = player
         if (p == null) { if (current() != null) load(); return }
-        try { if (playing) { p.pause(); playing = false } else { p.start(); playing = true }; notifyUI() } catch (_: Exception) {}
+        try { if (playing) { p.pause(); endListening(); playing = false } else { p.start(); beginListening(); playing = true }; notifyUI() } catch (_: Exception) {}
     }
     fun next() {
         if (queue.isEmpty()) return
