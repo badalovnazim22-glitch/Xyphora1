@@ -10,16 +10,18 @@ import android.text.*
 import java.util.*
 
 class MainActivity : Activity() {
-    val bg = 0xff121010.toInt()
-    val panel = 0xff302622.toInt()
-    val accent = 0xffd4a17c.toInt()
-    val white = 0xfff6efeb.toInt()
-    val muted = 0xffb8a69d.toInt()
+    val bg = 0xff101111.toInt()
+    val panel = 0xff191a1a.toInt()
+    val accent = 0xffb6c4be.toInt()
+    val white = 0xfff5f5f5.toInt()
+    val muted = 0xff929494.toInt()
     var tracks = arrayListOf<Track>()
     var page = "Library"
     var playlist: String? = null
     var previousPage = "Library"
     var filter = ""
+    var libTab = "Tracks"
+    var group: String? = null
     lateinit var root: LinearLayout
     lateinit var body: LinearLayout
     var mini: LinearLayout? = null
@@ -60,7 +62,8 @@ class MainActivity : Activity() {
     fun refresh() { tracks = Library.scan(this); render() }
     override fun onDestroy() { h.removeCallbacks(tick); unregisterReceiver(receiver); unbindService(conn); super.onDestroy() }
     override fun onBackPressed() {
-        if (page == "Now playing") { page = previousPage; render() }
+        if (page == "Library" && group != null) { group = null; render() }
+        else if (page == "Now playing") { page = previousPage; render() }
         else if (playlist != null) { playlist = null; render() } else super.onBackPressed()
     }
     fun dp(n: Int) = (resources.displayMetrics.density * n + .5f).toInt()
@@ -85,18 +88,45 @@ class MainActivity : Activity() {
         if (active) tab.background = shape(panel, 18)
         val icon = label(symbol, 21, if (active) accent else muted); icon.gravity = 17; tab.addView(icon)
         val title = label(name, 12, if (active) accent else muted); title.gravity = 17; tab.addView(title); weight(nav, tab)
-        tab.setOnClickListener { page = name; playlist = null; filter = ""; render() }
+        tab.setOnClickListener { page = name; playlist = null; group = null; filter = ""; render() }
     }
     fun render() {
         root.removeAllViews(); root.setBackgroundColor(bg); mini = null; seek = null; rows = null
-        val header = row(); pad(header, 16); add(root, header, -1, 76)
-        val brand = label("X  Xyphora", 25, accent); brand.typeface = Typeface.DEFAULT_BOLD; weight(header, brand)
-        val settings = label("⚙", 24, white); add(header, settings, 42, 48); settings.setOnClickListener { settings() }
+        val header = row(); pad(header, 12); add(root, header, -1, 64)
+        val brand = label(if (page == "Library") "☰    Библиотека" else "Xyphora · $page", 24, white); brand.typeface = Typeface.DEFAULT_BOLD; weight(header, brand)
+        val settings = label("⋮", 26, white); add(header, settings, 42, 48); settings.setOnClickListener { settings() }
+        if (page == "Library") {
+            val tabs = row(); add(root, tabs, -1, 48)
+            for ((key, title) in listOf("Listen" to "ПРОСЛУШАТЬ", "Tracks" to "ТРЕКИ", "Artists" to "ИСПОЛНИТЕЛИ", "Folders" to "ПАПКИ")) {
+                val cell = column(); cell.gravity = 17; weight(tabs, cell)
+                val t = label(title, 11, if (libTab == key) white else muted); t.gravity = 17; cell.addView(t)
+                val line = View(this); line.setBackgroundColor(if (libTab == key) white else bg); add(cell, line, -1, 2)
+                cell.setOnClickListener { libTab = key; group = null; filter = ""; render() }
+            }
+        }
         body = column(); root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         if (page == "Now playing") { playerView(); return }
         val scroll = ScrollView(this); body.addView(scroll)
         val content = column(); pad(content, 16); scroll.addView(content)
-        if (page == "Playlists" && playlist == null) {
+        if (page == "Library" && libTab == "Listen") {
+            val stats = column(); stats.background = shape(panel, 2); pad(stats, 16); add(content, stats, -1, -2)
+            fun stat(a: String, b: String, c: String, d: String) {
+                val line = row(); add(stats, line, -1, 82)
+                for ((num, name) in listOf(a to b, c to d)) {
+                    val cell = column(); weight(line, cell)
+                    val n = label(num, 30, white); n.typeface = Typeface.DEFAULT_BOLD; cell.addView(n)
+                    cell.addView(label(name, 12, muted))
+                }
+            }
+            stat(tracks.size.toString(), "ТРЕКИ", tracks.map { it.artist }.distinct().size.toString(), "ИСПОЛНИТЕЛИ")
+            stat(tracks.map { it.album }.distinct().size.toString(), "АЛЬБОМЫ", tracks.count { getSharedPreferences("history", 0).getInt(it.id.toString(), 0) == 0 }.toString(), "НЕ ПРОСЛУШАННЫЕ")
+            val count = tracks.sumOf { getSharedPreferences("history", 0).getInt(it.id.toString(), 0) }
+            add(stats, label("$count  •  ПРОСЛУШАНО ЗА ВСЁ ВРЕМЯ", 16, muted), -1, 48)
+            val play = label("▶   ВОСПРОИЗВЕСТИ", 16, white); add(content, play, -1, 56); play.setOnClickListener { if (tracks.isNotEmpty()) play(tracks, 0) }
+        } else if (page == "Library" && (libTab == "Artists" || libTab == "Folders") && group == null) {
+            val groups = tracks.map { if (libTab == "Artists") it.artist else it.uri.toString().substringBeforeLast("/") }.distinct().sorted()
+            for (g in groups) { val v = label(g, 18, white); add(content, v, -1, 58); v.setOnClickListener { group = g; render() } }
+        } else if (page == "Playlists" && playlist == null) {
             add(content, label("Playlists", 28, white), -1, 52)
             val create = label("+ Create playlist", 18, accent); add(content, create, -1, 52); create.setOnClickListener { createPlaylist() }
             for (name in names()) {
@@ -126,7 +156,7 @@ class MainActivity : Activity() {
     fun filtered(): ArrayList<Track> = ArrayList(tracks.filter { t ->
         (page != "Favorites" || Library.favorite(this, t.id)) &&
         (playlist == null || members(playlist!!).contains(t.id.toString())) &&
-        (page != "Library" || (t.title + " " + t.artist).contains(filter, true))
+        (page != "Library" || ((group == null || (if (libTab == "Artists") t.artist else t.uri.toString().substringBeforeLast("/")) == group) && (t.title + " " + t.artist).contains(filter, true)))
     })
     fun populate(l: LinearLayout, list: ArrayList<Track>) {
         l.removeAllViews()
