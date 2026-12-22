@@ -92,8 +92,17 @@ class MainActivity : Activity() {
     }
     fun render() {
         root.removeAllViews(); root.setBackgroundColor(bg); mini = null; seek = null; rows = null
-        val header = row(); pad(header, 12); add(root, header, -1, 64)
+        val header = row(); pad(header, 12); if (page != "Now playing") add(root, header, -1, 64)
         val brand = label(if (page == "Library") "☰    Библиотека" else "Xyphora · $page", 24, white); brand.typeface = Typeface.DEFAULT_BOLD; weight(header, brand)
+        if (page == "Library") {
+            val search = label("⌕", 28, white); search.gravity = 17; add(header, search, 44, 44)
+            search.setOnClickListener {
+                val e = EditText(this); e.hint = "Поиск треков"; e.setText(filter)
+                AlertDialog.Builder(this).setTitle("Поиск").setView(e).setPositiveButton("Найти") { _, _ ->
+                    filter = e.text.toString(); libTab = "Tracks"; group = null; render()
+                }.setNegativeButton("Отмена", null).show()
+            }
+        }
         val settings = label("⋮", 26, white); add(header, settings, 42, 48); settings.setOnClickListener { settings() }
         if (page == "Library") {
             val tabs = row(); add(root, tabs, -1, 48)
