@@ -45,14 +45,14 @@ public class MainActivity extends Activity {
  String filter="";LinearLayout rows;
  ArrayList<Track> filtered(){ArrayList<Track> out=new ArrayList<>();for(Track t:tracks){if(page.equals("Favorites")&&!Library.favorite(this,t.id))continue;if(playlist!=null&&!members(playlist).contains(""+t.id))continue;if(page.equals("Library")&&!filter.isEmpty()&&!(t.title+" "+t.artist).toLowerCase().contains(filter.toLowerCase()))continue;out.add(t);}return out;}
  void populate(LinearLayout l,ArrayList<Track> list){if(l==null)return;l.removeAllViews();if(list.isEmpty()){add(l,label("No tracks found",16,muted),-1,60);return;}for(int i=0;i<list.size();i++){Track t=list.get(i);int idx=i;LinearLayout item=row();pad(item,8);item.setBackground(shape(panel,16));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(64));lp.bottomMargin=dp(6);l.addView(item,lp);
- TextView art=label("♫",24,accent);art.setGravity(17);art.setBackground(shape(bg,12));add(item,art,48,48);
+ View art=artwork(t,24,12);add(item,art,48,48);
  LinearLayout info=column();info.setPadding(dp(10),0,0,0);weight(item,info);TextView name=label(t.title,16,white);name.setSingleLine(true);info.addView(name);TextView artist=label(t.artist,13,muted);artist.setSingleLine(true);info.addView(artist);
  TextView fav=label(Library.favorite(this,t.id)?"♥":"♡",23,accent);fav.setGravity(17);add(item,fav,40,46);fav.setOnClickListener(v->{Library.toggle(this,t.id);populate(l,filtered());});
  TextView more=label("⋮",22,white);more.setGravity(17);add(item,more,30,46);more.setOnClickListener(v->trackMenu(v,t));item.setOnClickListener(v->play(list,idx));}}
  void play(ArrayList<Track> q,int i){if(svc==null)return;startService(new Intent(this,PlaybackService.class));svc.start(q,i);page="Now playing";render();}
  void updateMini(){if(mini==null)return;mini.removeAllViews();Track t=svc==null?null:svc.current();TextView name=label(t==null?"Nothing playing":t.title,16,white);name.setSingleLine(true);weight(mini,name);mini.setOnClickListener(v->{if(t!=null){page="Now playing";render();}});button(mini,svc!=null&&svc.playing?"Ⅱ":"▶",()->{if(svc!=null)svc.toggle();});button(mini,"▶|",()->{if(svc!=null)svc.next();});}
  void playerView(){LinearLayout p=column();pad(p,20);body.addView(p);TextView back=label("‹  Back",18,accent);add(p,back,-1,48);back.setOnClickListener(v->{page="Library";render();});
- TextView art=label("♫",92,accent);art.setGravity(17);art.setBackground(shape(panel,32));add(p,art,-1,190);
+ View art=artwork(svc==null?null:svc.current(),92,32);add(p,art,-1,190);
  Track t=svc==null?null:svc.current();TextView title=label(t==null?"Nothing playing":t.title,24,white);title.setGravity(17);add(p,title,-1,48);TextView artist=label(t==null?"":t.artist,16,muted);artist.setGravity(17);add(p,artist,-1,30);
  seek=new SeekBar(this);add(p,seek,-1,42);seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){if(user&&svc!=null)svc.seek(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
  clock=label("",13,muted);clock.setGravity(17);add(p,clock,-1,24);
@@ -70,5 +70,10 @@ public class MainActivity extends Activity {
  Set<String> members(String n){return new HashSet<>(prefs().getStringSet("list:"+n,Collections.emptySet()));}
  void createPlaylist(){EditText e=new EditText(this);e.setHint("Playlist name");new AlertDialog.Builder(this).setTitle("New playlist").setView(e).setPositiveButton("Create",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){Set<String>s=names();s.add(n);prefs().edit().putStringSet("names",s).apply();render();}}).setNegativeButton("Cancel",null).show();}
  void trackMenu(View v,Track t){PopupMenu m=new PopupMenu(this,v);m.getMenu().add("Add to playlist");if(playlist!=null)m.getMenu().add("Remove from playlist");m.setOnMenuItemClickListener(i->{if(i.getTitle().equals("Remove from playlist")){Set<String>s=members(playlist);s.remove(""+t.id);prefs().edit().putStringSet("list:"+playlist,s).apply();render();}else{ArrayList<String> ns=new ArrayList<>(names());if(ns.isEmpty()){createPlaylist();return true;}new AlertDialog.Builder(this).setTitle("Add to playlist").setItems(ns.toArray(new String[0]),(d,w)->{String n=ns.get(w);Set<String>s=members(n);s.add(""+t.id);prefs().edit().putStringSet("list:"+n,s).apply();}).show();}return true;});m.show();}
- void settings(){new AlertDialog.Builder(this).setTitle("Xyphora").setMessage("Local music player · v0.1").setPositiveButton("OK",null).show();}
+  View artwork(Track t,int size,int radius){
+ TextView v=label("♫",size,accent);v.setGravity(17);v.setBackground(shape(panel,radius));v.setClipToOutline(true);
+ if(t!=null&&Build.VERSION.SDK_INT>=29){try{android.graphics.Bitmap bmp=getContentResolver().loadThumbnail(t.uri,new android.util.Size(256,256),null);if(bmp!=null){v.setText("");v.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(),bmp));}}catch(Exception ignored){}}
+ return v;
+ }
+  void settings(){new AlertDialog.Builder(this).setTitle("Xyphora").setMessage("Local music player · v0.1").setPositiveButton("OK",null).show();}
 }
