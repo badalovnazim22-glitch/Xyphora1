@@ -10,11 +10,11 @@ import android.text.*
 import java.util.*
 
 class MainActivity : Activity() {
-    val bg = 0xff101111.toInt()
-    val panel = 0xff191a1a.toInt()
-    val accent = 0xffb6c4be.toInt()
-    val white = 0xfff5f5f5.toInt()
-    val muted = 0xff929494.toInt()
+    val bg = 0xff151210.toInt()
+    val panel = 0xff2b211c.toInt()
+    val accent = 0xffc49a78.toInt()
+    val white = 0xfff5f1eb.toInt()
+    val muted = 0xffb5a69b.toInt()
     var tracks = arrayListOf<Track>()
     var page = "Library"
     var playlist: String? = null
@@ -79,7 +79,7 @@ class MainActivity : Activity() {
         add(l, t, 48, 46); t.setOnClickListener { action() }
     }
     fun roundButton(l: LinearLayout, s: String, desc: String, size: Int, color: Int, action: () -> Unit) {
-        val t = label(s, 24, if (color == accent) bg else white); t.gravity = 17; t.background = shape(color, size/2); t.contentDescription = desc
+        val t = label(s, 24, if (color == accent || color == white) bg else white); t.gravity = 17; t.background = shape(color, size/2); t.contentDescription = desc
         add(l, t, size, size); t.setOnClickListener { action() }
     }
     fun navItem(nav: LinearLayout, name: String, symbol: String) {
@@ -213,7 +213,7 @@ class MainActivity : Activity() {
         })
     }
     fun playerView() {
-        val p = column(); pad(p, 12); body.addView(p, -1, -1)
+        val p = column(); pad(p, 20); body.addView(p, -1, -1)
         val top = row(); add(p, top, -1, 54)
         val back = label("⌄", 28, muted); back.gravity = 17; add(top, back, 48, 48)
         back.setOnClickListener { page = previousPage; render() }
@@ -222,18 +222,26 @@ class MainActivity : Activity() {
         val caption = label("ИЗ АЛЬБОМА", 11, muted); caption.gravity = 17; album.addView(caption)
         val albumName = label(t?.album ?: "Xyphora", 16, white); albumName.gravity = 17; albumName.setSingleLine(true); album.addView(albumName)
         val eq = label("▥", 26, muted); eq.gravity = 17; add(top, eq, 48, 48); eq.setOnClickListener { equalizerDialog() }
-        val art = artwork(t, 96, 8)
-        p.addView(art, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(0, dp(8), 0, dp(18)) })
+        val artArea = android.widget.FrameLayout(this)
+        p.addView(artArea, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(0, dp(8), 0, dp(18)) })
+        val art = artwork(t, 96, 20)
+        artArea.addView(art, android.widget.FrameLayout.LayoutParams(1, 1, 17))
+        artArea.addOnLayoutChangeListener { _, l, topY, r, bottom, _, _, _, _ ->
+            val side = minOf(r - l, bottom - topY)
+            if (side > 0 && art.layoutParams.width != side) {
+                art.layoutParams = android.widget.FrameLayout.LayoutParams(side, side, 17)
+            }
+        }
         val title = label(t?.title ?: "Nothing playing", 24, white); title.typeface = Typeface.DEFAULT_BOLD; title.gravity = 17; title.setSingleLine(true); add(p, title, -1, 40)
-        val artist = label(t?.artist ?: "", 16, muted); artist.gravity = 17; add(p, artist, -1, 28)
+        val artist = label(t?.artist ?: "", 17, accent); artist.gravity = 17; add(p, artist, -1, 28)
         artist.setOnClickListener { if (t != null) { previousPage = "Library"; page = "Library"; libTab = "Artists"; group = t.artist; render() } }
         val progress = row(); add(p, progress, -1, 44)
         clock = label("0:00", 12, muted); clock!!.gravity = 17; add(progress, clock!!, 88, 40)
-        val bar = SeekBar(this); seek = bar; weight(progress, bar); listen(bar) { svc?.seek(it) }
+        val bar = SeekBar(this); bar.progressTintList = android.content.res.ColorStateList.valueOf(accent); bar.thumbTintList = android.content.res.ColorStateList.valueOf(white); seek = bar; weight(progress, bar); listen(bar) { svc?.seek(it) }
         val controls = row(); controls.gravity = 17; add(p, controls, -1, 76)
         button(controls, "↻") { svc?.let { it.repeat = !it.repeat; it.saveSettings() }; render() }
         button(controls, "‹") { svc?.prev(); render() }
-        roundButton(controls, if (svc?.playing == true) "Ⅱ" else "▶", "Play / pause", 64, accent) { svc?.toggle(); render() }
+        roundButton(controls, if (svc?.playing == true) "Ⅱ" else "▶", "Play / pause", 68, white) { svc?.toggle(); render() }
         button(controls, "›") { svc?.next(); render() }
         button(controls, "⤨") { svc?.let { it.shuffle = !it.shuffle; it.saveSettings() }; render() }
         val count = label("${(svc?.index ?: -1) + 1}/${svc?.queue?.size ?: 0}", 13, muted); count.gravity = 17; add(p, count, -1, 28)
