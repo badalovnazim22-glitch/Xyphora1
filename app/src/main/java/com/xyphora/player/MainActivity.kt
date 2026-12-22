@@ -191,7 +191,7 @@ class MainActivity : Activity() {
         val fav = label(if (t != null && Library.favorite(this, t.id)) "♥  Favorites" else "♡  Favorites", 17, accent); fav.gravity = 17; add(p, fav, -1, 44)
         fav.setOnClickListener { if (t != null) { Library.toggle(this, t.id); render() } }
         add(p, label("Bass boost", 16, white), -1, 32)
-        val bass = SeekBar(this); bass.max = 1000; bass.progress = svc?.bass ?: 0; add(p, bass, -1, 40); listen(bass) { svc?.setBass(it) }
+        val bass = SeekBar(this); bass.max = 1000; bass.progress = svc?.bass ?: 0; add(p, bass, -1, 40); listen(bass) { svc?.applyBass(it) }
         add(p, label("Equalizer", 16, white), -1, 32)
         val bands = row(); add(p, bands, -1, 88)
         for (i in 0..4) {
