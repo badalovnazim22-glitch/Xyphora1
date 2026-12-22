@@ -114,7 +114,7 @@ class MainActivity : Activity() {
             }
         }
         body = column(); root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-        if (page == "Now playing") { playerView(); addBottomNavigation(); return }
+        if (page == "Now playing") { playerView(); return }
         val scroll = ScrollView(this); body.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         val content = column(); pad(content, 8); scroll.addView(content)
         if (page == "Library" && libTab == "Listen") {
@@ -223,7 +223,7 @@ class MainActivity : Activity() {
         })
     }
     fun playerView() {
-        val p = column(); pad(p, 20); body.addView(p, -1, -1)
+        val p = column(); pad(p, 20); p.isClickable = false; p.isFocusable = false; body.addView(p, -1, -1)
         val top = row(); add(p, top, -1, 54)
         val back = label("⌄", 28, muted); back.gravity = 17; add(top, back, 48, 48)
         back.setOnClickListener { page = previousPage; render() }
@@ -232,9 +232,9 @@ class MainActivity : Activity() {
         val caption = label("ИЗ АЛЬБОМА", 11, muted); caption.gravity = 17; album.addView(caption)
         val albumName = label(t?.album ?: "Xyphora", 16, white); albumName.gravity = 17; albumName.setSingleLine(true); album.addView(albumName)
         val eq = label("▥", 26, muted); eq.gravity = 17; add(top, eq, 48, 48); eq.setOnClickListener { equalizerDialog() }
-        val artArea = android.widget.FrameLayout(this)
+        val artArea = android.widget.FrameLayout(this).apply { isClickable = false; isFocusable = false }
         p.addView(artArea, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(0, dp(8), 0, dp(18)) })
-        val art = artwork(t, 96, 20)
+        val art = artwork(t, 96, 20).apply { isClickable = false; isFocusable = false }
         artArea.addView(art, android.widget.FrameLayout.LayoutParams(1, 1, 17))
         artArea.addOnLayoutChangeListener { _, l, topY, r, bottom, _, _, _, _ ->
             val side = minOf(r - l, bottom - topY)
@@ -248,7 +248,7 @@ class MainActivity : Activity() {
         val progress = row(); add(p, progress, -1, 44)
         clock = label("0:00", 12, muted); clock!!.gravity = 17; add(progress, clock!!, 88, 40)
         val bar = SeekBar(this); bar.progressTintList = android.content.res.ColorStateList.valueOf(accent); bar.thumbTintList = android.content.res.ColorStateList.valueOf(white); seek = bar; weight(progress, bar); listen(bar) { svc?.seek(it) }
-        val controls = row(); controls.gravity = 17; add(p, controls, -1, 76)
+        val controls = row(); controls.gravity = 17; controls.isClickable = false; add(p, controls, -1, 76)
         button(controls, "↻") { svc?.let { it.repeat = !it.repeat; it.saveSettings() }; render() }
         button(controls, "‹") { svc?.prev(); render() }
         roundButton(controls, if (svc?.playing == true) "Ⅱ" else "▶", "Play / pause", 68, white) { svc?.toggle(); render() }
