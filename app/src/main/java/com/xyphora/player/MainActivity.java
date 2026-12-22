@@ -28,7 +28,9 @@ public class MainActivity extends Activity {
  void askNotifications(){if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},2);}
  void refresh(){tracks=Library.scan(this);render();}
  public void onDestroy(){h.removeCallbacks(tick);unregisterReceiver(receiver);unbindService(conn);super.onDestroy();}
- String previousPage="Library";\n @Override public void onBackPressed(){if(page.equals("Now playing")){page=previousPage;render();}else if(playlist!=null){playlist=null;render();}else super.onBackPressed();}\n void render(){root.removeAllViews();root.setBackgroundColor(bg);mini=null;seek=null;
+ String previousPage="Library";
+ @Override public void onBackPressed(){if(page.equals("Now playing")){page=previousPage;render();}else if(playlist!=null){playlist=null;render();}else super.onBackPressed();}
+ void render(){root.removeAllViews();root.setBackgroundColor(bg);mini=null;seek=null;
  LinearLayout header=row();pad(header,16);add(root,header,-1,76);
  TextView brand=label("X  Xyphora",25,accent);brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);weight(header,brand);
  TextView settings=label("⚙",24,white);add(header,settings,42,48);settings.setOnClickListener(v->settings());
