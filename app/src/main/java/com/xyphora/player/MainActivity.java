@@ -13,17 +13,18 @@ public class MainActivity extends Activity {
  void weight(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));}
  void button(LinearLayout l,String s,Runnable action){TextView t=label(s,16,white);t.setGravity(17);t.setBackground(shape(panel,18));add(l,t,52,46);t.setOnClickListener(v->action.run());}
  ServiceConnection conn=new ServiceConnection(){public void onServiceConnected(ComponentName n,IBinder b){svc=((PlaybackService.Local)b).get();bound=true;render();}public void onServiceDisconnected(ComponentName n){svc=null;bound=false;}};
- BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(page.equals("Now playing"))updatePlayer();else updateMini();}};
+ BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(page.equals("Now playing"))render();else updateMini();}};
  public void onCreate(Bundle b){super.onCreate(b);root=column();root.setBackgroundColor(bg);setContentView(root);
  bindService(new Intent(this,PlaybackService.class),conn,BIND_AUTO_CREATE);
  if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,new IntentFilter(PlaybackService.UPDATE),RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,new IntentFilter(PlaybackService.UPDATE));
  String perm=Build.VERSION.SDK_INT>=33?android.Manifest.permission.READ_MEDIA_AUDIO:android.Manifest.permission.READ_EXTERNAL_STORAGE;
  if(checkSelfPermission(perm)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{perm},1);else refresh();
+ if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},2);
  h.post(tick);}
  Runnable tick=new Runnable(){public void run(){if(page.equals("Now playing"))updatePlayer();h.postDelayed(this,500);}};
- public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);refresh();}
+ public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1)refresh();}
  void refresh(){tracks=Library.scan(this);render();}
- public void onDestroy(){h.removeCallbacks(tick);unregisterReceiver(receiver);if(bound)unbindService(conn);super.onDestroy();}
+ public void onDestroy(){h.removeCallbacks(tick);unregisterReceiver(receiver);unbindService(conn);super.onDestroy();}
  void render(){root.removeAllViews();root.setBackgroundColor(bg);mini=null;seek=null;
  LinearLayout header=row();pad(header,16);add(root,header,-1,76);
  TextView brand=label("X  Xyphora",25,accent);weight(header,brand);
@@ -51,7 +52,7 @@ public class MainActivity extends Activity {
  TextView more=label("⋮",22,white);more.setGravity(17);add(item,more,30,46);more.setOnClickListener(v->trackMenu(v,t));item.setOnClickListener(v->play(list,idx));}}
  void play(ArrayList<Track> q,int i){if(svc==null)return;startService(new Intent(this,PlaybackService.class));svc.start(q,i);page="Now playing";render();}
  void updateMini(){if(mini==null)return;mini.removeAllViews();Track t=svc==null?null:svc.current();TextView name=label(t==null?"Nothing playing":t.title,16,white);name.setSingleLine(true);weight(mini,name);mini.setOnClickListener(v->{if(t!=null){page="Now playing";render();}});button(mini,svc!=null&&svc.playing?"Ⅱ":"▶",()->{if(svc!=null)svc.toggle();});button(mini,"▶|",()->{if(svc!=null)svc.next();});}
- void playerView(){LinearLayout p=column();pad(p,20);body.addView(p);TextView back=label("‹  Back",18,accent);add(p,back,-1,48);back.setOnClickListener(v->{page="Library";render();});
+ void playerView(){LinearLayout p=column();pad(p,20);body.addView(p);TextView back=label("‹  Back",18,accent);add(p,back,-1,48);back.setOnClickListener(v->{page="Library";playlist=null;render();});
  View art=artwork(svc==null?null:svc.current(),92,32);add(p,art,-1,190);
  Track t=svc==null?null:svc.current();TextView title=label(t==null?"Nothing playing":t.title,24,white);title.setGravity(17);add(p,title,-1,48);TextView artist=label(t==null?"":t.artist,16,muted);artist.setGravity(17);add(p,artist,-1,30);
  seek=new SeekBar(this);add(p,seek,-1,42);seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){if(user&&svc!=null)svc.seek(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
