@@ -131,6 +131,15 @@ class MainActivity : Activity() {
             stat(tracks.map { it.album }.distinct().size.toString(), "АЛЬБОМЫ", tracks.count { getSharedPreferences("history", 0).getInt(it.id.toString(), 0) == 0 }.toString(), "НЕ ПРОСЛУШАННЫЕ")
             val count = tracks.sumOf { getSharedPreferences("history", 0).getInt(it.id.toString(), 0) }
             add(stats, label("$count  •  ПРОСЛУШАНО ЗА ВСЁ ВРЕМЯ", 16, muted), -1, 48)
+            val time = column(); time.background = shape(panel, 2); pad(time, 16); add(content, time, -1, -2)
+            fun timeText(ms: Long): String {
+                val m = ms / 60000
+                return "${m / 1440}d ${m / 60 % 24}h ${m % 60}m"
+            }
+            for ((monthly, title) in listOf(true to "ВРЕМЯ В ЭТОМ МЕСЯЦЕ", false to "ВРЕМЯ ЗА ВСЁ ВРЕМЯ")) {
+                val n = label(timeText(svc?.listeningTime(monthly) ?: 0L), 28, white); n.gravity = 17; add(time, n, -1, 60)
+                val sub = label(title, 12, muted); sub.gravity = 17; add(time, sub, -1, 32)
+            }
             val play = label("▶   ВОСПРОИЗВЕСТИ", 16, white); add(content, play, -1, 56); play.setOnClickListener { if (tracks.isNotEmpty()) play(tracks, 0) }
         } else if (page == "Library" && (libTab == "Artists" || libTab == "Folders") && group == null) {
             val groups = tracks.map { if (libTab == "Artists") it.artist else it.folder }.distinct().sorted()
@@ -219,7 +228,7 @@ class MainActivity : Activity() {
         val artist = label(t?.artist ?: "", 16, muted); artist.gravity = 17; add(p, artist, -1, 28)
         artist.setOnClickListener { if (t != null) { previousPage = "Library"; page = "Library"; libTab = "Artists"; group = t.artist; render() } }
         val progress = row(); add(p, progress, -1, 44)
-        clock = label("0:00", 12, muted); clock!!.gravity = 17; add(progress, clock!!, 46, 40)
+        clock = label("0:00", 12, muted); clock!!.gravity = 17; add(progress, clock!!, 88, 40)
         val bar = SeekBar(this); seek = bar; weight(progress, bar); listen(bar) { svc?.seek(it) }
         val controls = row(); controls.gravity = 17; add(p, controls, -1, 76)
         button(controls, "↻") { svc?.let { it.repeat = !it.repeat; it.saveSettings() }; render() }
