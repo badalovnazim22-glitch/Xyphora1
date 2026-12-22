@@ -79,5 +79,19 @@ public class MainActivity extends Activity {
  if(t!=null&&Build.VERSION.SDK_INT>=29){try{android.graphics.Bitmap bmp=getContentResolver().loadThumbnail(t.uri,new android.util.Size(256,256),null);if(bmp!=null){v.setText("");v.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(),bmp));}}catch(Exception ignored){}}
  return v;
  }
-  void settings(){new AlertDialog.Builder(this).setTitle("Xyphora").setMessage("Local music player · v0.1").setPositiveButton("OK",null).show();}
+  void settings(){
+ String[] options={"Refresh music library","Playback settings","About Xyphora"};
+ new AlertDialog.Builder(this).setTitle("Settings").setItems(options,(d,w)->{
+ if(w==0){refresh();android.widget.Toast.makeText(this,"Library refreshed",android.widget.Toast.LENGTH_SHORT).show();}
+ else if(w==1){playbackSettings();}
+ else new AlertDialog.Builder(this).setTitle("Xyphora").setMessage("Local music player · v0.1").setPositiveButton("OK",null).show();
+ }).setNegativeButton("Close",null).show();
+ }
+ void playbackSettings(){
+ if(svc==null)return;
+ boolean[] values={svc.shuffle,svc.repeat};
+ new AlertDialog.Builder(this).setTitle("Playback settings")
+ .setMultiChoiceItems(new String[]{"Shuffle","Repeat"},values,(d,w,checked)->{values[w]=checked;if(svc!=null){if(w==0)svc.shuffle=checked;else svc.repeat=checked;}})
+ .setPositiveButton("Done",(d,w)->render()).show();
+ }
 }
