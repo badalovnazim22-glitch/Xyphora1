@@ -83,7 +83,7 @@ class MainActivity : Activity() {
         add(l, t, size, size); t.setOnClickListener { action() }
     }
     fun navItem(nav: LinearLayout, name: String, symbol: String) {
-        val tab = column(); tab.gravity = 17
+        val tab = column(); tab.gravity = 17; tab.isClickable = true; tab.isFocusable = true
         val active = page == name
         if (active) tab.background = shape(panel, 20)
         val icon = label(symbol, 21, if (active) accent else muted); icon.gravity = 17; tab.addView(icon)
@@ -114,8 +114,8 @@ class MainActivity : Activity() {
             }
         }
         body = column(); root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-        if (page == "Now playing") { playerView(); return }
-        val scroll = ScrollView(this); body.addView(scroll)
+        if (page == "Now playing") { playerView(); addBottomNavigation(); return }
+        val scroll = ScrollView(this); body.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         val content = column(); pad(content, 8); scroll.addView(content)
         if (page == "Library" && libTab == "Listen") {
             val stats = column(); stats.background = shape(panel, 2); pad(stats, 16); add(content, stats, -1, -2)
@@ -160,8 +160,18 @@ class MainActivity : Activity() {
             val r = column(); rows = r; add(content, r, -1, -2); populate(r, filtered())
         }
         val m = row(); mini = m; m.background = shape(panel, 18); pad(m, 8); add(root, m, -1, 62); updateMini()
-        val nav = row(); pad(nav, 6); add(root, nav, -1, 62)
-        navItem(nav, "Library", "♫"); navItem(nav, "Favorites", "♥"); navItem(nav, "Playlists", "☰")
+        addBottomNavigation()
+    }
+
+    fun addBottomNavigation() {
+        val nav = row()
+        nav.gravity = 17
+        nav.background = shape(panel, 22)
+        pad(nav, 6)
+        add(root, nav, -1, 64)
+        navItem(nav, "Library", "♫")
+        navItem(nav, "Favorites", "♥")
+        navItem(nav, "Playlists", "☰")
     }
     fun filtered(): ArrayList<Track> = ArrayList(tracks.filter { t ->
         (page != "Favorites" || Library.favorite(this, t.id)) &&
