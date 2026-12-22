@@ -75,7 +75,7 @@ class MainActivity : Activity() {
     fun add(l: LinearLayout, v: View, w: Int, ht: Int) { l.addView(v, if (w < 0) w else dp(w), if (ht < 0) ht else dp(ht)) }
     fun weight(l: LinearLayout, v: View) { l.addView(v, LinearLayout.LayoutParams(0, -2, 1f)) }
     fun button(l: LinearLayout, s: String, action: () -> Unit) {
-        val t = label(s, 20, white); t.gravity = 17; t.background = shape(panel, 18); t.contentDescription = s
+        val t = label(s, 20, white); t.gravity = 17; t.background = shape(bg, 18); t.contentDescription = s
         add(l, t, 48, 46); t.setOnClickListener { action() }
     }
     fun roundButton(l: LinearLayout, s: String, desc: String, size: Int, color: Int, action: () -> Unit) {
@@ -116,7 +116,7 @@ class MainActivity : Activity() {
         body = column(); root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         if (page == "Now playing") { playerView(); return }
         val scroll = ScrollView(this); body.addView(scroll)
-        val content = column(); pad(content, 16); scroll.addView(content)
+        val content = column(); pad(content, 8); scroll.addView(content)
         if (page == "Library" && libTab == "Listen") {
             val stats = column(); stats.background = shape(panel, 2); pad(stats, 16); add(content, stats, -1, -2)
             fun stat(a: String, b: String, c: String, d: String) {
@@ -143,22 +143,14 @@ class MainActivity : Activity() {
                 t.setOnClickListener { playlist = name; render() }; t.setOnLongClickListener { managePlaylist(name); true }
             }
         } else {
-            add(content, label(playlist ?: page, 28, white), -1, 52)
-            if (page == "Library") {
-                val search = EditText(this); search.setSingleLine(true); search.hint = "Search music"; search.setTextColor(white); search.setHintTextColor(muted); search.background = shape(panel, 20); pad(search, 12); search.setText(filter); add(content, search, -1, 48)
-                search.addTextChangedListener(object : TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
-                    override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { filter = s.toString(); rows?.let { populate(it, filtered()) } }
-                    override fun afterTextChanged(e: Editable?) {}
-                })
-            }
+            if (page != "Library") add(content, label(playlist ?: page, 28, white), -1, 52)
             val actions = row(); add(content, actions, -1, 52)
             val play = label("▶  Play all", 17, accent); weight(actions, play); play.setOnClickListener { val q = filtered(); if (q.isNotEmpty()) play(q, 0) }
             val shuffle = label("Shuffle", 16, white); add(actions, shuffle, 85, 44)
             shuffle.setOnClickListener { val q = filtered(); val s = svc; if (s != null && q.isNotEmpty()) { s.shuffle = true; s.saveSettings(); play(q, q.indices.random()) } }
             val r = column(); rows = r; add(content, r, -1, -2); populate(r, filtered())
         }
-        val m = row(); mini = m; m.background = shape(panel, 18); pad(m, 8); add(root, m, -1, 62); updateMini()
+        val m = row(); mini = m; m.background = shape(panel, 2); pad(m, 8); add(root, m, -1, 62); updateMini()
         val nav = row(); pad(nav, 6); add(root, nav, -1, 62)
         navItem(nav, "Library", "♫"); navItem(nav, "Favorites", "♥"); navItem(nav, "Playlists", "☰")
     }
@@ -177,13 +169,13 @@ class MainActivity : Activity() {
             return
         }
         for ((idx, t) in list.withIndex()) {
-            val item = row(); pad(item, 8); item.background = shape(panel, 16)
-            l.addView(item, LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(6) })
+            val item = row(); pad(item, 8); item.background = shape(bg, 2)
+            l.addView(item, LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(2) })
             add(item, artwork(t, 24, 12), 48, 48)
             val info = column(); info.setPadding(dp(10), 0, 0, 0); weight(item, info)
             val active = svc?.current()?.id == t.id
-            val name = label(t.title, 16, if (active) accent else white); name.setSingleLine(true); if (active) name.typeface = Typeface.DEFAULT_BOLD; info.addView(name)
-            val artist = label(t.artist, 13, muted); artist.setSingleLine(true); info.addView(artist)
+            val name = label(t.title, 17, if (active) accent else white); name.setSingleLine(true); if (active) name.typeface = Typeface.DEFAULT_BOLD; info.addView(name)
+            val artist = label(t.artist, 14, muted); artist.setSingleLine(true); info.addView(artist)
             val fav = label(if (Library.favorite(this, t.id)) "♥" else "♡", 23, accent); fav.gravity = 17; add(item, fav, 40, 46)
             fav.setOnClickListener { Library.toggle(this, t.id); populate(l, filtered()) }
             val more = label("⋮", 22, white); more.gravity = 17; add(item, more, 30, 46); more.setOnClickListener { trackMenu(it, t) }
