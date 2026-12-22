@@ -85,15 +85,15 @@ class MainActivity : Activity() {
     fun navItem(nav: LinearLayout, name: String, symbol: String) {
         val tab = column(); tab.gravity = 17
         val active = page == name
-        if (active) tab.background = shape(panel, 18)
+        if (active) tab.background = shape(panel, 20)
         val icon = label(symbol, 21, if (active) accent else muted); icon.gravity = 17; tab.addView(icon)
         val title = label(name, 12, if (active) accent else muted); title.gravity = 17; tab.addView(title); weight(nav, tab)
         tab.setOnClickListener { page = name; playlist = null; group = null; filter = ""; render() }
     }
     fun render() {
         root.removeAllViews(); root.setBackgroundColor(bg); mini = null; seek = null; rows = null
-        val header = row(); pad(header, 12); if (page != "Now playing") add(root, header, -1, 64)
-        val brand = label(if (page == "Library") "☰    Библиотека" else "Xyphora · $page", 24, white); brand.typeface = Typeface.DEFAULT_BOLD; weight(header, brand)
+        val header = row(); pad(header, 16); if (page != "Now playing") add(root, header, -1, 64)
+        val brand = label(when (page) { "Library" -> "Библиотека"; "Favorites" -> "Избранное"; "Playlists" -> "Плейлисты"; else -> "Xyphora · $page" }, 26, white); brand.typeface = Typeface.DEFAULT_BOLD; weight(header, brand)
         if (page == "Library") {
             val search = label("⌕", 28, white); search.gravity = 17; add(header, search, 44, 44)
             search.setOnClickListener {
@@ -105,11 +105,11 @@ class MainActivity : Activity() {
         }
         val settings = label("⋮", 26, white); add(header, settings, 42, 48); settings.setOnClickListener { settings() }
         if (page == "Library") {
-            val tabs = row(); add(root, tabs, -1, 48)
+            val tabs = row(); tabs.background = shape(panel, 16); add(root, tabs, -1, 48)
             for ((key, title) in listOf("Listen" to "ПРОСЛУШАТЬ", "Tracks" to "ТРЕКИ", "Artists" to "ИСПОЛНИТЕЛИ", "Folders" to "ПАПКИ")) {
                 val cell = column(); cell.gravity = 17; weight(tabs, cell)
-                val t = label(title, 11, if (libTab == key) white else muted); t.gravity = 17; cell.addView(t)
-                val line = View(this); line.setBackgroundColor(if (libTab == key) white else bg); add(cell, line, -1, 2)
+                val t = label(title, 11, if (libTab == key) accent else muted); t.gravity = 17; cell.addView(t)
+                val line = View(this); line.setBackgroundColor(if (libTab == key) accent else panel); add(cell, line, -1, 2)
                 cell.setOnClickListener { libTab = key; group = null; filter = ""; render() }
             }
         }
@@ -159,7 +159,7 @@ class MainActivity : Activity() {
             shuffle.setOnClickListener { val q = filtered(); val s = svc; if (s != null && q.isNotEmpty()) { s.shuffle = true; s.saveSettings(); play(q, q.indices.random()) } }
             val r = column(); rows = r; add(content, r, -1, -2); populate(r, filtered())
         }
-        val m = row(); mini = m; m.background = shape(panel, 2); pad(m, 8); add(root, m, -1, 62); updateMini()
+        val m = row(); mini = m; m.background = shape(panel, 18); pad(m, 8); add(root, m, -1, 62); updateMini()
         val nav = row(); pad(nav, 6); add(root, nav, -1, 62)
         navItem(nav, "Library", "♫"); navItem(nav, "Favorites", "♥"); navItem(nav, "Playlists", "☰")
     }
@@ -178,7 +178,7 @@ class MainActivity : Activity() {
             return
         }
         for ((idx, t) in list.withIndex()) {
-            val item = row(); pad(item, 8); item.background = shape(bg, 2)
+            val item = row(); pad(item, 8); item.background = shape(if (svc?.current()?.id == t.id) panel else bg, 14)
             l.addView(item, LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(2) })
             add(item, artwork(t, 24, 12), 48, 48)
             val info = column(); info.setPadding(dp(10), 0, 0, 0); weight(item, info)
