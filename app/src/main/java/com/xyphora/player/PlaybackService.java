@@ -4,7 +4,10 @@ public class PlaybackService extends Service {
  public static final String UPDATE="com.xyphora.player.UPDATE";
  public static PlaybackService instance;
  public ArrayList<Track> queue=new ArrayList<>(); public int index=-1; public MediaPlayer player; public boolean playing=false, shuffle=false, repeat=false;
- public int bass=0; private android.media.audiofx.BassBoost effect;
+ public int bass=0; private android.media.audiofx.Equalizer eq;
+ public int[] levels=new int[5];
+ public void setBand(int band,int value){levels[band]=value;try{if(eq!=null&&band<eq.getNumberOfBands()){short[] range=eq.getBandLevelRange();eq.setBandLevel((short)band,(short)Math.max(range[0],Math.min(range[1],value)));}}catch(Exception ignored){}}
+  private android.media.audiofx.BassBoost effect;
  public class Local extends Binder { public PlaybackService get(){return PlaybackService.this;} }
  private final IBinder binder=new Local();
  public IBinder onBind(Intent i){return binder;}
@@ -12,10 +15,10 @@ public class PlaybackService extends Service {
  public Track current(){return index>=0&&index<queue.size()?queue.get(index):null;}
  public void start(ArrayList<Track> q,int i){if(i<0||i>=q.size())return;queue=new ArrayList<>(q);index=i;load();}
  private void load(){
- if(player!=null){player.release();player=null;} if(effect!=null){effect.release();effect=null;} playing=false;
+ if(eq!=null){eq.release();eq=null;} if(player!=null){player.release();player=null;} if(effect!=null){effect.release();effect=null;} playing=false;
  Track t=current();if(t==null)return;
  try{player=new MediaPlayer();player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
- player.setDataSource(this,t.uri);player.setOnPreparedListener(p->{if(p!=player)return;try{effect=new android.media.audiofx.BassBoost(0,p.getAudioSessionId());effect.setStrength((short)bass);effect.setEnabled(bass>0);}catch(Exception ignored){}p.start();playing=true;notifyUI();});
+ player.setDataSource(this,t.uri);player.setOnPreparedListener(p->{if(p!=player)return;try{effect=new android.media.audiofx.BassBoost(0,p.getAudioSessionId());effect.setStrength((short)bass);effect.setEnabled(bass>0);}catch(Exception ignored){}try{eq=new android.media.audiofx.Equalizer(0,p.getAudioSessionId());eq.setEnabled(true);for(int b=0;b<Math.min(5,eq.getNumberOfBands());b++)setBand(b,levels[b]);}catch(Exception ignored){} p.start();playing=true;notifyUI();});
  player.setOnCompletionListener(p->{if(p==player){if(repeat){p.seekTo(0);p.start();}else if(index+1<queue.size()||shuffle)next();else{playing=false;notifyUI();}}});
  player.setOnErrorListener((p,w,e)->{playing=false;notifyUI();return true;});player.prepareAsync();notifyUI();
  }catch(Exception e){playing=false;notifyUI();}
@@ -35,5 +38,5 @@ public class PlaybackService extends Service {
  startForeground(1,b.build());
  }
  public int onStartCommand(Intent i,int flags,int id){if(i!=null&&i.getAction()!=null){switch(i.getAction()){case "next":next();break;case "prev":prev();break;case "toggle":toggle();break;}}return START_NOT_STICKY;}
- public void onDestroy(){if(player!=null)player.release();if(effect!=null)effect.release();instance=null;super.onDestroy();}
+ public void onDestroy(){if(player!=null)player.release();if(effect!=null)effect.release();if(eq!=null)eq.release();instance=null;super.onDestroy();}
 }
