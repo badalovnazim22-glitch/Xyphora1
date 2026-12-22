@@ -93,7 +93,7 @@ class PlaybackService : Service() {
     fun position() = try { player?.currentPosition ?: 0 } catch (_: Exception) { 0 }
     fun duration() = try { player?.duration ?: 0 } catch (_: Exception) { 0 }
     fun seek(ms: Int) { try { player?.seekTo(ms) } catch (_: Exception) {} }
-    fun setBass(v: Int) { bass = v; saveSettings(); try { effect?.let { it.setStrength(v.toShort()); it.enabled = v > 0 } } catch (_: Exception) {} }
+    fun applyBass(v: Int) { bass = v; saveSettings(); try { effect?.let { it.setStrength(v.toShort()); it.enabled = v > 0 } } catch (_: Exception) {} }
     fun notifyUI() {
         sendBroadcast(Intent(UPDATE).setPackage(packageName))
         val t = current() ?: return
