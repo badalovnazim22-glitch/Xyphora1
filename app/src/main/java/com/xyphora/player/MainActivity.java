@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
  else {String title=playlist!=null?playlist:page;add(content,label(title,28,white),-1,52);
  ArrayList<Track> list=filtered();
  if(page.equals("Library")){EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search music");search.setTextColor(white);search.setHintTextColor(muted);search.setBackground(shape(panel,20));pad(search,12);search.setText(filter);add(content,search,-1,48);search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){filter=s.toString();populate(rows,filtered());}public void afterTextChanged(android.text.Editable e){}});}
- LinearLayout actions=row();add(content,actions,-1,52);TextView play=label("▶  Play all",17,accent);weight(actions,play);play.setOnClickListener(v->{ArrayList<Track> current=filtered();if(!current.isEmpty())play(current,0);});TextView shuffle=label("Shuffle",16,white);add(actions,shuffle,85,44);shuffle.setOnClickListener(v->{ArrayList<Track> current=filtered();if(svc!=null&&!current.isEmpty()){svc.shuffle=true;play(current,(int)(Math.random()*current.size()));}});
+ LinearLayout actions=row();add(content,actions,-1,52);TextView play=label("▶  Play all",17,accent);weight(actions,play);play.setOnClickListener(v->{ArrayList<Track> current=filtered();if(!current.isEmpty())play(current,0);});TextView shuffle=label("Shuffle",16,white);add(actions,shuffle,85,44);shuffle.setOnClickListener(v->{ArrayList<Track> current=filtered();if(svc!=null&&!current.isEmpty()){svc.shuffle=true;svc.saveSettings();play(current,(int)(Math.random()*current.size()));}});
  rows=column();add(content,rows,-1,-2);populate(rows,list);
  }
  mini=row();mini.setBackground(shape(panel,18));pad(mini,8);add(root,mini,-1,62);updateMini();
@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
  Track t=svc==null?null:svc.current();TextView title=label(t==null?"Nothing playing":t.title,24,white);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);title.setGravity(17);add(p,title,-1,48);TextView artist=label(t==null?"":t.artist,16,muted);artist.setGravity(17);add(p,artist,-1,30);
  seek=new SeekBar(this);add(p,seek,-1,42);seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){if(user&&svc!=null)svc.seek(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
  clock=label("",13,muted);clock.setGravity(17);add(p,clock,-1,24);
- LinearLayout controls=row();controls.setGravity(17);add(p,controls,-1,64);button(controls,"⤨",()->{if(svc!=null)svc.shuffle=!svc.shuffle;render();});button(controls,"|◀",()->{if(svc!=null)svc.prev();render();});roundButton(controls,svc!=null&&svc.playing?"Ⅱ":"▶","Play / pause",60,accent,()->{if(svc!=null)svc.toggle();render();});button(controls,"▶|",()->{if(svc!=null)svc.next();render();});button(controls,"↻",()->{if(svc!=null)svc.repeat=!svc.repeat;render();});
+ LinearLayout controls=row();controls.setGravity(17);add(p,controls,-1,64);button(controls,"⤨",()->{if(svc!=null)svc.shuffle=!svc.shuffle;svc.saveSettings();render();});button(controls,"|◀",()->{if(svc!=null)svc.prev();render();});roundButton(controls,svc!=null&&svc.playing?"Ⅱ":"▶","Play / pause",60,accent,()->{if(svc!=null)svc.toggle();render();});button(controls,"▶|",()->{if(svc!=null)svc.next();render();});button(controls,"↻",()->{if(svc!=null)svc.repeat=!svc.repeat;svc.saveSettings();render();});
  TextView fav=label(t!=null&&Library.favorite(this,t.id)?"♥  Favorites":"♡  Favorites",17,accent);fav.setGravity(17);add(p,fav,-1,44);fav.setOnClickListener(v->{if(t!=null){Library.toggle(this,t.id);render();}});
  TextView eq=label("Bass boost",16,white);add(p,eq,-1,32);SeekBar bass=new SeekBar(this);bass.setMax(1000);bass.setProgress(svc==null?0:svc.bass);add(p,bass,-1,40);bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean u){if(u&&svc!=null)svc.setBass(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
  TextView eqTitle=label("Equalizer",16,white);add(p,eqTitle,-1,32);
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
  if(svc==null)return;
  boolean[] values={svc.shuffle,svc.repeat};
  new AlertDialog.Builder(this).setTitle("Playback settings")
- .setMultiChoiceItems(new String[]{"Shuffle","Repeat"},values,(d,w,checked)->{values[w]=checked;if(svc!=null){if(w==0)svc.shuffle=checked;else svc.repeat=checked;}})
+ .setMultiChoiceItems(new String[]{"Shuffle","Repeat"},values,(d,w,checked)->{values[w]=checked;if(svc!=null){if(w==0)svc.shuffle=checked;else svc.repeat=checked;svc.saveSettings();}})
  .setPositiveButton("Done",(d,w)->render()).show();
  }
 }
